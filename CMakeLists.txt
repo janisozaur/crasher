@@ -1,0 +1,89 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(crasher VERSION 1.0.0 LANGUAGES CXX)
+
+# Set C++ standard
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Set build type to Debug by default for better debugging
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+
+# Compiler flags for better debugging
+set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Wextra")
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
+
+# Include directories
+include_directories(${CMAKE_SOURCE_DIR}/include)
+
+# Create static library (buffer_utils)
+add_library(buffer_utils_static STATIC
+    lib/buffer_utils.cpp
+)
+
+target_include_directories(buffer_utils_static PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)
+
+# Create shared/dynamic library (memory_manager)
+add_library(memory_manager_shared SHARED
+    lib/memory_manager.cpp
+)
+
+target_include_directories(memory_manager_shared PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)
+
+# Set properties for the shared library
+set_target_properties(memory_manager_shared PROPERTIES
+    VERSION ${PROJECT_VERSION}
+    SOVERSION 1
+)
+
+# Create the main executable
+add_executable(crasher
+    src/main.cpp
+)
+
+# Link libraries to the executable
+target_link_libraries(crasher
+    buffer_utils_static      # Static library
+    memory_manager_shared    # Dynamic library
+)
+
+# Enable AddressSanitizer for debugging (optional, can be enabled with -DUSE_ASAN=ON)
+option(USE_ASAN "Enable AddressSanitizer" OFF)
+if(USE_ASAN)
+    target_compile_options(crasher PRIVATE -fsanitize=address -fno-omit-frame-pointer)
+    target_link_options(crasher PRIVATE -fsanitize=address)
+endif()
+
+# Enable Valgrind-friendly debugging
+option(USE_VALGRIND "Enable Valgrind-friendly flags" OFF)
+if(USE_VALGRIND)
+    target_compile_options(crasher PRIVATE -g -O1)
+endif()
+
+# Installation rules
+install(TARGETS crasher buffer_utils_static memory_manager_shared
+    RUNTIME DESTINATION bin
+    LIBRARY DESTINATION lib
+    ARCHIVE DESTINATION lib
+)
+
+install(DIRECTORY include/
+    DESTINATION include
+    FILES_MATCHING PATTERN "*.h"
+)
+
+# Print some useful information
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+message(STATUS "Compiler: ${CMAKE_CXX_COMPILER}")
+message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
+if(USE_ASAN)
+    message(STATUS "AddressSanitizer: ENABLED")
+else()
+    message(STATUS "AddressSanitizer: DISABLED (use -DUSE_ASAN=ON to enable)")
+endif()

@@ -11,9 +11,16 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-# Compiler flags for better debugging
-set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Wextra")
+# Always generate g2 debug info for all build types
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g2")
+
+# Compiler flags (without overriding debug info)
+set(CMAKE_CXX_FLAGS_DEBUG "-O0 -Wall -Wextra")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
+
+# Split debug info from binaries
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -gsplit-dwarf")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -gsplit-dwarf")
 
 # Include directories
 include_directories(${CMAKE_SOURCE_DIR}/include)
@@ -63,7 +70,7 @@ endif()
 # Enable Valgrind-friendly debugging
 option(USE_VALGRIND "Enable Valgrind-friendly flags" OFF)
 if(USE_VALGRIND)
-    target_compile_options(crasher PRIVATE -g -O1)
+    target_compile_options(crasher PRIVATE -O1)
 endif()
 
 # Installation rules

@@ -78,19 +78,6 @@ else()
     message(WARNING "objcopy not found - debug info will not be extracted")
 endif()
 
-# Enable AddressSanitizer for debugging (optional, can be enabled with -DUSE_ASAN=ON)
-option(USE_ASAN "Enable AddressSanitizer" OFF)
-if(USE_ASAN)
-    target_compile_options(crasher PRIVATE -fsanitize=address -fno-omit-frame-pointer)
-    target_link_options(crasher PRIVATE -fsanitize=address)
-endif()
-
-# Enable Valgrind-friendly debugging
-option(USE_VALGRIND "Enable Valgrind-friendly flags" OFF)
-if(USE_VALGRIND)
-    target_compile_options(crasher PRIVATE -O1)
-endif()
-
 # Installation rules
 install(TARGETS crasher buffer_utils_static memory_manager_shared
     RUNTIME DESTINATION bin
@@ -105,7 +92,7 @@ install(DIRECTORY include/
 
 # Install debug files if they exist
 if(CMAKE_OBJCOPY)
-    install(FILES 
+    install(FILES
         ${CMAKE_BINARY_DIR}/crasher.debug
         ${CMAKE_BINARY_DIR}/libmemory_manager_shared.so.${PROJECT_VERSION}.debug
         DESTINATION lib/debug
@@ -117,8 +104,3 @@ endif()
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER}")
 message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
-if(USE_ASAN)
-    message(STATUS "AddressSanitizer: ENABLED")
-else()
-    message(STATUS "AddressSanitizer: DISABLED (use -DUSE_ASAN=ON to enable)")
-endif()

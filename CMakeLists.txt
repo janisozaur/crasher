@@ -18,9 +18,18 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g2")
 set(CMAKE_CXX_FLAGS_DEBUG "-O0 -Wall -Wextra")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
 
-# Split debug info from binaries
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -gsplit-dwarf")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -gsplit-dwarf")
+# Function to extract debug info from binaries
+function(extract_debug_info target)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_OBJCOPY} --only-keep-debug $<TARGET_FILE:${target}> $<TARGET_FILE:${target}>.debug
+        COMMAND ${CMAKE_OBJCOPY} --strip-debug $<TARGET_FILE:${target}>
+        COMMAND ${CMAKE_OBJCOPY} --add-gnu-debuglink=$<TARGET_FILE:${target}>.debug $<TARGET_FILE:${target}>
+        COMMENT "Extracting debug info from ${target}"
+    )
+endfunction()
+
+# Find objcopy tool
+find_program(CMAKE_OBJCOPY objcopy)
 
 # Include directories
 include_directories(${CMAKE_SOURCE_DIR}/include)
@@ -60,6 +69,15 @@ target_link_libraries(crasher
     memory_manager_shared    # Dynamic library
 )
 
+# Extract debug info from all targets if objcopy is available
+if(CMAKE_OBJCOPY)
+    extract_debug_info(crasher)
+    extract_debug_info(memory_manager_shared)
+    message(STATUS "Debug info extraction: ENABLED")
+else()
+    message(WARNING "objcopy not found - debug info will not be extracted")
+endif()
+
 # Enable AddressSanitizer for debugging (optional, can be enabled with -DUSE_ASAN=ON)
 option(USE_ASAN "Enable AddressSanitizer" OFF)
 if(USE_ASAN)
@@ -84,6 +102,16 @@ install(DIRECTORY include/
     DESTINATION include
     FILES_MATCHING PATTERN "*.h"
 )
+
+# Install debug files if they exist
+if(CMAKE_OBJCOPY)
+    install(FILES 
+        ${CMAKE_BINARY_DIR}/crasher.debug
+        ${CMAKE_BINARY_DIR}/libmemory_manager_shared.so.${PROJECT_VERSION}.debug
+        DESTINATION lib/debug
+        OPTIONAL
+    )
+endif()
 
 # Print some useful information
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
